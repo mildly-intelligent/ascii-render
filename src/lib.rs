@@ -1,14 +1,16 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+mod project;
+mod aliases;
+
+/// Module containing public exports
+pub mod prelude {
+    use rust_3d::*;
+
+    pub use crate::aliases::*;
+    pub use crate::project::*;
+    pub type Mesh = Mesh3D<Point3D, PointCloud3D<Point3D>, Vec<usize>>;
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
+mod internal_prelude {
+    pub use rust_3d::*;
+    pub use crate::prelude::*;
 }
