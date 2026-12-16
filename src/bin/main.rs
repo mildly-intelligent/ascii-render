@@ -1,5 +1,23 @@
 use nalgebra as nl;
+use ascii_render::mesh::{Mesh, PointCloud};
 
 fn main() {
-    // let cube = nl::
+    let cube = Mesh::new(PointCloud::new(&[
+        (-1., -1., -1.),
+        ( 1., -1., -1.),
+        ( 1.,  1., -1.),
+        (-1.,  1., -1.),
+        (-1., -1.,  1.),
+        ( 1., -1.,  1.),
+        ( 1.,  1.,  1.),
+        (-1.,  1.,  1.),
+    ]))
+        .add_face(&[0,1,2,3])
+        .add_face(&[4,5,6,7])
+        .add_face(&[0,1,4,5])
+        .add_face(&[2,3,6,7])
+        .add_face(&[0,3,4,7])
+        .add_face(&[1,2,5,6]);
+    
+    
 }

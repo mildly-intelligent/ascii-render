@@ -1,5 +1,9 @@
 pub mod mesh;
 
+pub mod prelude {
+    pub use crate::mesh::*;
+}
+
 mod internal_prelude {
     pub type Num = f64;
 
