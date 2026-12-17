@@ -3,7 +3,7 @@ use std::path::Path;
 // use nalgebra::*;
 use ascii_render::prelude::*;
 
-use macroquad::{color::*, shapes::*, time, window::{self, *}};
+use macroquad::{color::*, shapes::*, time::{self, get_frame_time}, window::{self, *}};
 
 fn window_conf() -> Conf {
     Conf {
@@ -33,28 +33,29 @@ pub async fn main() {
     //     .add_face(&[0,3,4,7])
     //     .add_face(&[1,2,5,6])
     //     .to_owned();
-    let mut monke = read(Path::new("suzanne.obj")).unwrap();
-    monke.center();
+    let mut obj = read(Path::new("suzanne.obj")).unwrap();
+    obj.center();
     
     #[allow(unused_mut)]
     let mut cam = Camera::new(
-        (0., 0., -15.),
+        (0., 0., -25.),
         (0., 0., 0.),
         1.,
         7.5,
         (0.01, 1000.)
     );
-    let cam_dir = cam.direction();
 
-    dbg!("BEFORE LOOP");
+    let cam_dir = cam.direction();
 
     loop {
         let (w,h) = (screen_width(), screen_height());
         cam.aspect = w/h;
 
-        monke.transform(Rotation::new(0., 0.01, 0.));
+        cam.pos = Rotation::from_yaw(get_frame_time()).to_matrix().transform_point(&cam.pos);
+        // cam.angle.yaw -= get_frame_time();
+        obj.recalculate_normals();
 
-        let mut projected = monke.clone();
+        let mut projected = obj.clone();
         projected
             .project(cam)
             .transform(Scale::from_scalar(7.5))
@@ -63,14 +64,21 @@ pub async fn main() {
 
         clear_background(BLACK);
 
-        dbg!("BEFORE DRAW");
 
-        let t0 = time::get_time();
-        for (i, fi) in projected.faces.iter().enumerate() {            
+        let mut iter = projected.faces.iter()
+            .enumerate()
+            .collect::<Vec<_>>();
+        iter.sort_by(|(_,a), (_,b)| a.into_raw(&obj).partial_cmp(&b.into_raw(&obj)).unwrap());
+
+        for (i, fi) in iter {
             let f = fi.into_raw(&projected);
-            // println!("FACE DEREF took {}s", time::get_time()-t1);
+            let angle_diff = cam_dir.dot(&obj.face_normal(i));
+            if angle_diff.signum() == 1. { continue }
 
-            let color = Color::new(monke.face_normal(i).x, monke.face_normal(i).y, monke.face_normal(i).z, 1.);
+            let brightness = angle_diff.abs();
+
+            // let color = Color::new(monke.face_normal(i).x, monke.face_normal(i).y, monke.face_normal(i).z, 1.);
+            let color = Color::new(brightness,brightness,brightness, 1.);
             draw_triangle(
                 macroquad::math::vec2(f.0.x, f.0.y),
                 macroquad::math::vec2(f.1.x, f.1.y),
@@ -79,11 +87,10 @@ pub async fn main() {
             );
             draw_circle(f.center().x, f.center().y, 1., color);
 
-            draw_circle(f.0.x, f.0.y, 2.5, color_from_normal(monke.normal(fi.0)));
-            draw_circle(f.1.x, f.1.y, 2.5, color_from_normal(monke.normal(fi.1)));
-            draw_circle(f.2.x, f.2.y, 2.5, color_from_normal(monke.normal(fi.2)));
+            // draw_circle(f.0.x, f.0.y, 2.5, color_from_normal(monke.normal(fi.0)));
+            // draw_circle(f.1.x, f.1.y, 2.5, color_from_normal(monke.normal(fi.1)));
+            // draw_circle(f.2.x, f.2.y, 2.5, color_from_normal(monke.normal(fi.2)));
         }
-        println!("DRAW took {}s", time::get_time()-t0);
 
         next_frame().await
     }

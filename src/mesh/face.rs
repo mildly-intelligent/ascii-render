@@ -1,6 +1,6 @@
 use crate::internal_prelude::*;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Face<T: Num> (pub Point3<T>, pub Point3<T>, pub Point3<T>);
 impl<T: Num> Face<T> {
     pub fn new(p1: Point3<T>, p2: Point3<T>, p3: Point3<T>) -> Self {
@@ -19,6 +19,11 @@ impl<T: Num> Face<T> {
         let a = self.0 - self.2;
         let b = self.1 - self.2;
         b.cross(&a).normalize()
+    }
+}
+impl<T: Num> PartialOrd for Face<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        self.center().z.partial_cmp(&other.center().z)
     }
 }
 

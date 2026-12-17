@@ -45,9 +45,16 @@ impl<T: Num> Camera<T> {
         }
     }
 
-    pub fn direction(&self) -> Vector3<T> {
-        self.angle.as_rot().scaled_axis().normalize()
+    pub fn axis(&self) -> (Vector3<T>, Vector3<T>, Vector3<T>) {
+        let rot = self.angle.as_rot();
+        (
+            rot.transform_vector(&Vector3::x()),
+            rot.transform_vector(&Vector3::y()),
+            rot.transform_vector(&Vector3::z()),
+        )
     }
+
+    pub fn direction(&self) -> Vector3<T> { self.axis().2 }
 
     pub fn get_narcissus(&self) -> Matrix4<T> {
         (self.angle.as_rot() * Translation3::from(self.pos.coords).inverse()).to_homogeneous()

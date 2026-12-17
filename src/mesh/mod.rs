@@ -77,6 +77,10 @@ impl<T: Num> Mesh<T> {
         self.normals = normals
     }
 
+    pub fn recalculate_normals(&mut self) {
+        self.face_normals = self.faces.iter().map(|a| a.normal(self)).collect()
+    }
+
     pub fn add_tri(&mut self, p1: usize, p2: usize, p3: usize) -> &mut Self {
         let face = IndexedFace::new(p1, p2, p3);
         
@@ -105,7 +109,7 @@ impl<T: Num> Mesh<T> {
     }
 
     pub fn normal(&self, id: usize) -> Vector3<T> {
-        self.normals.get(id).unwrap().clone()
+        self.normals.get(id).unwrap_or(&self.vertex(id).coords.normalize()).clone()
     }
 
     pub fn vertices(&self) -> Vec<Point3<T>> {
@@ -138,6 +142,7 @@ impl<T: Num> Mesh<T> {
 
     pub fn project(&mut self, cam: Camera<T>) -> &mut Self {
         self.transform(cam.get_narcissus());
+        self.recalculate_normals();
         self.points.map(|a| cam.get_projection().project_point(a));
         self
     }

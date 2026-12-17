@@ -5,11 +5,11 @@ mod reader;
 pub trait Num
   : nalgebra::Scalar
   + nalgebra::RealField
-  + num_traits::Zero
-  + num_traits::One
+  + num_traits::Num
   + std::ops::AddAssign
   + std::ops::MulAssign
   + std::ops::Neg<Output = Self>
+  + From<f32>
   + Clone + Copy {}
 impl Num for f64 {}
 impl Num for f32 {}
