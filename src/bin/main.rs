@@ -54,9 +54,17 @@ pub async fn main() {
         //     draw_circle(p.x, p.y, 10., WHITE);
         // }
         for f in projected.faces.iter().map(|a| a.clone().into_raw(&projected).cast::<f32>()) {
-            draw_line(f.0.x, f.0.y, f.1.x, f.1.y, 1., WHITE);
-            draw_line(f.1.x, f.1.y, f.2.x, f.2.y, 1., WHITE);
-            draw_line(f.2.x, f.2.y, f.0.x, f.0.y, 1., WHITE);
+            // draw_circle(f.points.0.x, f.points.0.y, 1., WHITE);
+            // draw_circle(f.points.1.x, f.points.1.y, 1., WHITE);
+            // draw_circle(f.points.2.x, f.points.2.y, 1., WHITE);
+
+            let color = Color::new(f.normal.x, f.normal.y, f.normal.z, 1.);
+            draw_triangle_lines(
+                macroquad::math::vec2(f.points.0.x, f.points.0.y),
+                macroquad::math::vec2(f.points.1.x, f.points.1.y),
+                macroquad::math::vec2(f.points.2.x, f.points.2.y),
+                1., color,
+            );
         }
 
         next_frame().await

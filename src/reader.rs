@@ -10,12 +10,17 @@ pub fn read<T>(path: &Path) -> Result<Mesh<T>, std::io::Error> where T
     let lines = file.lines();
 
     let mut points = Vec::new();
+    let mut normals = Vec::new();
     let mut faces = Vec::new();
 
     for line in lines {
         let line = line.trim();
         if line.starts_with('#') {
             continue
+        } else if line.starts_with("vn") {
+            let line  = &line.split(' ').collect::<Vec<_>>();
+            let vec = (line[1].parse::<T>().unwrap(), line[2].parse::<T>().unwrap(), line[3].parse::<T>().unwrap());
+            normals.push(Vector3::new(vec.0, vec.1, vec.2));
         } else if line.starts_with("v ") {
             let line  = &line.split(' ').collect::<Vec<_>>();
             points.push((line[1].parse::<T>().unwrap(), line[2].parse::<T>().unwrap(), line[3].parse::<T>().unwrap()));
@@ -33,6 +38,7 @@ pub fn read<T>(path: &Path) -> Result<Mesh<T>, std::io::Error> where T
     for f in faces {
         mesh.add_face(&f);
     }
+    mesh.add_normals(normals);
 
     Ok(mesh)
 }

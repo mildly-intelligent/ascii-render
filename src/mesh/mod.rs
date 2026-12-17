@@ -61,13 +61,19 @@ impl<T: Num> PointCloud<T> {
 pub struct Mesh<T: Num> {
     pub points: PointCloud<T>,
     pub faces: Vec<face::IndexedFace>,
+    pub normals: Vec<Vector3<T>>,
 }
 impl<T: Num> Mesh<T> {
     pub fn new(points: PointCloud<T>) -> Self {
         Self {
             points,
             faces: Vec::new(),
+            normals: Vec::new(),
         }
+    }
+
+    pub fn add_normals(&mut self, normals: Vec<Vector3<T>>) {
+        self.normals = normals
     }
 
     pub fn add_tri(&mut self, p1: usize, p2: usize, p3: usize) -> &mut Self {
@@ -93,6 +99,10 @@ impl<T: Num> Mesh<T> {
 
     pub fn vertex(&self, id: usize) -> Point3<T> {
         self.points.vertex(id)
+    }
+
+    pub fn normal(&self, id: usize) -> Vector3<T> {
+        self.normals.get(id).unwrap().clone()
     }
 
     pub fn vertices(&self) -> Vec<Point3<T>> {
