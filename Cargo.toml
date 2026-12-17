@@ -4,8 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+macroquad = "0.4.16"
 nalgebra = "0.35.0"
 num-traits = "0.2.19"
+simba = "0.10.2"
 
 [[bin]]
 name = "main"

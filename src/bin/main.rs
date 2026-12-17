@@ -1,8 +1,11 @@
-use nalgebra as nl;
-use ascii_render::mesh::{Mesh, PointCloud};
+use nalgebra::*;
+use ascii_render::prelude::*;
 
-fn main() {
-    let cube = Mesh::new(PointCloud::new(&[
+use macroquad::{color::*,shapes::*,window::*};
+
+#[macroquad::main("jlkzLKFJLDS")]
+pub async fn main() {
+    let cube: Mesh<f64> = Mesh::new(PointCloud::new(&[
         (-1., -1., -1.),
         ( 1., -1., -1.),
         ( 1.,  1., -1.),
@@ -17,7 +20,39 @@ fn main() {
         .add_face(&[0,1,4,5])
         .add_face(&[2,3,6,7])
         .add_face(&[0,3,4,7])
-        .add_face(&[1,2,5,6]);
-    
-    
+        .add_face(&[1,2,5,6])
+        .to_owned();
+
+    loop {
+        let cam = Camera::new(
+            (0., 0., -5.),
+            (0., 0., 0.),
+            1.,
+            7.5,
+            (0.01, 1000.)
+        );
+
+        cam.a
+
+        let mut projected = cube.clone();
+        projected
+            .transform(cam.get_narcissus())
+            .project(cam)
+            .transform(Translation3::new(0.5, 0.5, 0.5).to_homogeneous())
+            .transform(Scale3::new(1000., 1000., 1000.).to_homogeneous());
+        let points = projected.points.cast::<f32>();
+
+        clear_background(BLACK);
+
+        for p in points.points() {
+            draw_circle(p.x, p.y, 10., WHITE);
+        }
+        for f in projected.faces.iter().map(|a| a.clone().into_raw(&projected).cast::<f32>()) {
+            draw_line(f.0.x, f.0.y, f.1.x, f.1.y, 5., WHITE);
+            draw_line(f.1.x, f.1.y, f.2.x, f.2.y, 5., WHITE);
+            draw_line(f.2.x, f.2.y, f.0.x, f.0.y, 5., WHITE);
+        }
+
+        next_frame().await
+    }
 }

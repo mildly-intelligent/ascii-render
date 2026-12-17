@@ -1,17 +1,12 @@
-use crate::{internal_prelude::*, mesh::face::{Face, IndexedFace}};
+use std::fmt::Display;
 
-use std::ops::{AddAssign, MulAssign};
-use num_traits::identities::{One,Zero};
+use crate::{internal_prelude::*, mesh::face::{Face, IndexedFace}, project::Camera};
 
 mod face;
 
-#[derive(Clone)]
-pub struct PointCloud<T: Scalar>(Vec<Point3<T>>);
-impl<T> PointCloud<T> where T
-    : Scalar
-    + Zero + One
-    + AddAssign + MulAssign
-{
+#[derive(Debug, Clone)]
+pub struct PointCloud<T: Num>(Vec<Point3<T>>);
+impl<T: Num> PointCloud<T> {
     pub fn new(points: &[(T, T, T)]) -> Self {
         Self(points.iter().map(|(x, y, z)| Point3::new(x.clone(),y.clone(),z.clone())).collect())
     }
@@ -20,34 +15,35 @@ impl<T> PointCloud<T> where T
         self.0.get(id).unwrap().clone()
     }
 
-    pub fn transform(&self, mat: &Matrix4<T>) -> Self {
-        let mut points = Vec::new();
+    pub fn map(&mut self, f: impl FnMut(&Point3<T>) -> Point3<T>) {
+        self.0 = self.0.iter().map(f).collect()
+    }
 
-        for v in self.0.iter() {
-            let p = v.to_homogeneous();
-            points.push(mat * p);
-        }
+    pub fn transformed(&self, mat: &Matrix4<T>) -> Self {
+        let mut new = self.clone();
+        new.transform(mat);
+        new
+    }
 
-        let points = points.iter().map(|a| (a.x.clone(), a.y.clone(), a.z.clone())).collect::<Vec<_>>();
+    pub fn transform(&mut self, mat: &Matrix4<T>) {
+        self.map(|a| mat.transform_point(a));
+    }
 
-        Self::new(&points)
+    pub fn points(&self) -> Vec<Point3<T>> {
+        self.0.clone()
+    }
+
+    pub fn cast<U: Num + simba::scalar::SupersetOf<T>>(&self) -> PointCloud<U> {
+        PointCloud(self.0.iter().map(|a| a.cast()).collect())
     }
 }
 
-#[derive(Clone)]
-pub struct Mesh<T> where T
-  : Scalar
-  + Zero + One
-  + AddAssign + MulAssign
-{
+#[derive(Debug, Clone)]
+pub struct Mesh<T: Num> {
     pub points: PointCloud<T>,
     pub faces: Vec<face::IndexedFace>,
 }
-impl<T> Mesh<T> where T
-  : Scalar
-  + Zero + One
-  + AddAssign + MulAssign
-{
+impl<T: Num> Mesh<T> {
     pub fn new(points: PointCloud<T>) -> Self {
         Self {
             points,
@@ -55,7 +51,7 @@ impl<T> Mesh<T> where T
         }
     }
 
-    pub fn add_tri(mut self, p1: usize, p2: usize, p3: usize) -> Self {
+    pub fn add_tri(&mut self, p1: usize, p2: usize, p3: usize) -> &mut Self {
         self.faces.push(
             IndexedFace::new(p1, p2, p3)
         );
@@ -63,14 +59,14 @@ impl<T> Mesh<T> where T
         self
     }
 
-    pub fn add_face(mut self, points: &[usize]) -> Self {
+    pub fn add_face(&mut self, points: &[usize]) -> &mut Self {
         // hope the points are coplanar
         for i in 0..points.len()-2 {
-            self = self.add_tri(
+            self.add_tri(
                 points[i],
                 points[i+1],
                 points[i+2],
-            )
+            );
         }
 
         self
@@ -87,14 +83,41 @@ impl<T> Mesh<T> where T
     pub fn faces(&self) -> Vec<Face<T>> {
         self.faces.iter().map(|a| a.clone().into_raw(self)).collect()
     }
+
+    pub fn transformed(&self, mat: Matrix4<T>) -> Self {
+        let mut new = self.clone();
+        new.transform(mat);
+        
+        new
+    }
+
+    pub fn transform(&mut self, mat: Matrix4<T>) -> &mut Self {
+        self.points.transform(&mat);
+
+        self
+    }
+
+    pub fn project(&mut self, cam: Camera<T>) -> &mut Self {
+        self.transform(cam.get_narcissus());
+        self.points.map(|a| cam.get_projection().project_point(a));
+        self
+    }
 }
-impl<T> Into<Matrix3xX<T>> for Mesh<T> where T
-  : Scalar
-  + Zero + One
-  + AddAssign + MulAssign
-{
+impl<T: Num> Into<Matrix3xX<T>> for Mesh<T> {
     fn into(self) -> Matrix3xX<T> {
         let vertices: Vec<_> = self.vertices().iter().map(|a| a.coords.clone()).collect();
         Matrix3xX::from_columns(&vertices)
+    }
+}
+impl<T: Num + Display> Display for Mesh<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for p in &self.points.points() {
+            writeln!(f, "({},{},{})", p.x, p.y, p.z)?
+        }
+        for face in &self.faces {
+            writeln!(f, "{}/{}/{}", face.0, face.1, face.2)?
+        }
+
+        Ok(())
     }
 }
