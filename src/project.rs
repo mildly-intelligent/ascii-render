@@ -1,30 +1,32 @@
 use crate::internal_prelude::*;
 
+#[derive(Clone, Copy)]
 pub struct Angle<T: Num> {
-    pitch: T,
-    yaw: T,
-    roll: T,
+    pub pitch: T,
+    pub yaw: T,
+    pub roll: T,
 }
 impl<T: Num> Angle<T> {
-    pub fn new(a: T, b: T, c: T) -> Self {
+    pub fn new(pitch: T, yaw: T, roll: T) -> Self {
         Self {
-            pitch: a,
-            yaw: b,
-            roll: c,
+            pitch,
+            yaw,
+            roll,
         }
     }
 
     pub fn as_rot(&self) -> Rotation3<T> {
-        Rotation3::from_euler_angles(self.roll, self.pitch, self.yaw)
+        Rotation3::from_euler_angles(self.pitch, self.yaw, self.roll)
     }
 }
 
+#[derive(Clone, Copy)]
 pub struct Camera<T: Num> {
-    pos: Point3<T>,
-    angle: Angle<T>,
-    aspect: T,
-    fov: T,
-    clip: (T, T),
+    pub pos: Point3<T>,
+    pub angle: Angle<T>,
+    pub aspect: T,
+    pub fov: T,
+    pub clip: (T, T),
 }
 impl<T: Num> Camera<T> {
     pub fn new(
@@ -44,7 +46,7 @@ impl<T: Num> Camera<T> {
     }
 
     pub fn get_narcissus(&self) -> Matrix4<T> {
-        (Translation3::from(self.pos.coords).inverse() * self.angle.as_rot()).to_homogeneous()
+        (self.angle.as_rot() * Translation3::from(self.pos.coords).inverse()).to_homogeneous()
     }
 
     pub fn get_projection(&self) -> Perspective3<T> {

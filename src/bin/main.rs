@@ -1,11 +1,12 @@
 use nalgebra::*;
 use ascii_render::prelude::*;
 
-use macroquad::{color::*,shapes::*,window::*};
+use macroquad::{color::*, shapes::*, window::*};
 
 #[macroquad::main("jlkzLKFJLDS")]
 pub async fn main() {
-    let cube: Mesh<f64> = Mesh::new(PointCloud::new(&[
+    #[allow(unused_mut)]
+    let mut cube: Mesh<f64> = Mesh::new(PointCloud::new(&[
         (-1., -1., -1.),
         ( 1., -1., -1.),
         ( 1.,  1., -1.),
@@ -14,6 +15,7 @@ pub async fn main() {
         ( 1., -1.,  1.),
         ( 1.,  1.,  1.),
         (-1.,  1.,  1.),
+
     ]))
         .add_face(&[0,1,2,3])
         .add_face(&[4,5,6,7])
@@ -22,21 +24,21 @@ pub async fn main() {
         .add_face(&[0,3,4,7])
         .add_face(&[1,2,5,6])
         .to_owned();
+    
+    #[allow(unused_mut)]
+    let mut cam = Camera::new(
+        (0., 5., -15.),
+        (-0.25, 0., 0.),
+        1.,
+        7.5,
+        (0.01, 1000.)
+    );
 
     loop {
-        let cam = Camera::new(
-            (0., 0., -5.),
-            (0., 0., 0.),
-            1.,
-            7.5,
-            (0.01, 1000.)
-        );
-
-        cam.a
+        cube.transform(Rotation3::from_euler_angles(0., 0.01, 0.).to_homogeneous());
 
         let mut projected = cube.clone();
         projected
-            .transform(cam.get_narcissus())
             .project(cam)
             .transform(Translation3::new(0.5, 0.5, 0.5).to_homogeneous())
             .transform(Scale3::new(1000., 1000., 1000.).to_homogeneous());
