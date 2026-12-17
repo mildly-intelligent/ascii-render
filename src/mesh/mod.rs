@@ -3,6 +3,8 @@ use std::{fmt::Display};
 use crate::{internal_prelude::*, mesh::face::{Face, IndexedFace}, project::Camera};
 
 mod face;
+mod utils;
+pub use utils::*;
 
 #[derive(Debug, Clone)]
 pub struct PointCloud<T: Num>(Vec<Point3<T>>);
@@ -120,8 +122,8 @@ impl<T: Num> Mesh<T> {
         new
     }
 
-    pub fn transform(&mut self, mat: Matrix4<T>) -> &mut Self {
-        self.points.transform(&mat);
+    pub fn transform(&mut self, mat: impl ToTransform<T>) -> &mut Self {
+        self.points.transform(&mat.to_transform());
 
         self
     }
