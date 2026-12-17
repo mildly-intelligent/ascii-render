@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::{fmt::Display};
 
 use crate::{internal_prelude::*, mesh::face::{Face, IndexedFace}, project::Camera};
 
@@ -33,8 +33,27 @@ impl<T: Num> PointCloud<T> {
         self.0.clone()
     }
 
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
     pub fn cast<U: Num + simba::scalar::SupersetOf<T>>(&self) -> PointCloud<U> {
         PointCloud(self.0.iter().map(|a| a.cast()).collect())
+    }
+
+    pub fn center_of_mass(&self) -> Vector3<T> {
+        let mut avg = Vector3::zeros();
+        let mut count: T = T::zero();
+        for point in self.points() {
+            avg += point.coords;
+            count += T::one();
+        }
+        avg / count
+    }
+
+    pub fn center(&mut self) {
+        let c = self.center_of_mass();
+        self.transform(&Translation3::new(c.x, c.y, c.z).inverse().to_homogeneous());
     }
 }
 
@@ -101,6 +120,10 @@ impl<T: Num> Mesh<T> {
         self.transform(cam.get_narcissus());
         self.points.map(|a| cam.get_projection().project_point(a));
         self
+    }
+
+    pub fn center(&mut self) {
+        self.points.center();
     }
 }
 impl<T: Num> Into<Matrix3xX<T>> for Mesh<T> {
