@@ -15,14 +15,18 @@ impl Num for f64 {}
 impl Num for f32 {}
 
 pub mod prelude {
-    pub use crate::mesh::*;
-    pub use crate::project::{Angle, Camera};
+    pub use nalgebra as nl;
+
+    pub use crate::mesh::{Mesh, PointCloud, utils::*};
+
+    pub use crate::project::*;
     pub use crate::reader::read;
 }
 
 mod internal_prelude {
-    pub use nalgebra as nl;
+    pub use crate::prelude::*;
+
     pub use nl::*;
+
     pub use crate::Num;
-    pub use crate::mesh::*;
 }

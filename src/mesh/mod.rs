@@ -3,8 +3,7 @@ use std::{fmt::Display};
 use crate::{internal_prelude::*, mesh::face::{Face, IndexedFace}, project::Camera};
 
 mod face;
-mod utils;
-pub use utils::*;
+pub mod utils;
 
 #[derive(Debug, Clone)]
 pub struct PointCloud<T: Num>(Vec<Point3<T>>);
@@ -45,12 +44,10 @@ impl<T: Num> PointCloud<T> {
 
     pub fn center_of_mass(&self) -> Vector3<T> {
         let mut avg = Vector3::zeros();
-        let mut count: T = T::zero();
         for point in self.points() {
             avg += point.coords;
-            count += T::one();
         }
-        avg / count
+        avg / T::from_usize(self.len()).unwrap()
     }
 
     pub fn center(&mut self) {
@@ -64,6 +61,7 @@ pub struct Mesh<T: Num> {
     pub points: PointCloud<T>,
     pub faces: Vec<face::IndexedFace>,
     pub normals: Vec<Vector3<T>>,
+    pub face_normals: Vec<Vector3<T>>,
 }
 impl<T: Num> Mesh<T> {
     pub fn new(points: PointCloud<T>) -> Self {
@@ -71,6 +69,7 @@ impl<T: Num> Mesh<T> {
             points,
             faces: Vec::new(),
             normals: Vec::new(),
+            face_normals: Vec::new(),
         }
     }
 
@@ -79,20 +78,22 @@ impl<T: Num> Mesh<T> {
     }
 
     pub fn add_tri(&mut self, p1: usize, p2: usize, p3: usize) -> &mut Self {
-        self.faces.push(
-            IndexedFace::new(p1, p2, p3)
-        );
+        let face = IndexedFace::new(p1, p2, p3);
+        
+        self.faces.push(face);
+        
+        self.face_normals.push(face.normal(self));
 
         self
     }
 
     pub fn add_face(&mut self, points: &[usize]) -> &mut Self {
         // hope the points are coplanar
-        for i in 0..points.len()-2 {
+        for i in 1..=points.len()-2 {
             self.add_tri(
+                points[0],
                 points[i],
                 points[i+1],
-                points[i+2],
             );
         }
 
@@ -115,6 +116,13 @@ impl<T: Num> Mesh<T> {
         self.faces.iter().map(|a| a.clone().into_raw(self)).collect()
     }
 
+    pub fn face(&self, id: usize) -> Face<T> {
+        self.faces().get(id).unwrap().clone()
+    }
+    pub fn face_normal(&self, id: usize) -> Vector3<T> {
+        self.face_normals.get(id).unwrap().clone()
+    }
+
     pub fn transformed(&self, mat: Matrix4<T>) -> Self {
         let mut new = self.clone();
         new.transform(mat);
@@ -122,8 +130,8 @@ impl<T: Num> Mesh<T> {
         new
     }
 
-    pub fn transform(&mut self, mat: impl ToTransform<T>) -> &mut Self {
-        self.points.transform(&mat.to_transform());
+    pub fn transform(&mut self, mat: impl utils::Transform<T>) -> &mut Self {
+        self.points.transform(&mat.to_matrix());
 
         self
     }
