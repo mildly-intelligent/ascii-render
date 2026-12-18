@@ -6,7 +6,7 @@ mod face;
 pub mod utils;
 
 #[derive(Debug, Clone)]
-pub struct PointCloud<T: Num>(Vec<Point3<T>>);
+pub struct PointCloud<T: Num>(pub Vec<Point3<T>>);
 impl<T: Num> PointCloud<T> {
     pub fn new(points: &[(T, T, T)]) -> Self {
         Self(points.iter().map(|(x, y, z)| Point3::new(x.clone(),y.clone(),z.clone())).collect())
@@ -26,8 +26,9 @@ impl<T: Num> PointCloud<T> {
         new
     }
 
-    pub fn transform(&mut self, mat: &Matrix4<T>) {
+    pub fn transform(&mut self, mat: &Matrix4<T>) -> &mut Self{
         self.map(|a| mat.transform_point(a));
+        self
     }
 
     pub fn points(&self) -> Vec<Point3<T>> {
