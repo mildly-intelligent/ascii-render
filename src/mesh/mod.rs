@@ -1,6 +1,8 @@
 use std::{fmt::Display};
 
-use crate::{internal_prelude::*, mesh::face::{Face, IndexedFace}, project::Camera};
+use num_traits::Float;
+
+use crate::{internal_prelude::{Transform, *}, mesh::face::{Face, IndexedFace}, project::Camera};
 
 mod face;
 pub mod utils;
@@ -26,8 +28,8 @@ impl<T: Num> PointCloud<T> {
         new
     }
 
-    pub fn transform(&mut self, mat: &Matrix4<T>) -> &mut Self{
-        self.map(|a| mat.transform_point(a));
+    pub fn transform(&mut self, trans: &impl Transform<T>) -> &mut Self{
+        self.map(|a| trans.transform_point(a));
         self
     }
 
@@ -53,7 +55,37 @@ impl<T: Num> PointCloud<T> {
 
     pub fn center(&mut self) {
         let c = self.center_of_mass();
-        self.transform(&Translation3::new(c.x, c.y, c.z).inverse().to_homogeneous());
+        self.transform(&Translation::new(c.x, c.y, c.z).inverse());
+    }
+
+    pub fn bounding_box(&self) -> PointCloud<T> {
+        let points = self.points();
+        let points = points.iter().map(|a| (a.x, a.y, a.z)).collect::<Vec<_>>();
+
+        let bounds = (
+            (
+                points.iter().min_by(|a,b| a.0.partial_cmp(&b.0).unwrap()).unwrap().0,
+                points.iter().max_by(|a,b| a.0.partial_cmp(&b.0).unwrap()).unwrap().0,
+            ),
+            (
+                points.iter().min_by(|a,b| a.1.partial_cmp(&b.1).unwrap()).unwrap().1,
+                points.iter().max_by(|a,b| a.1.partial_cmp(&b.1).unwrap()).unwrap().1,
+            ),
+            (
+                points.iter().min_by(|a,b| a.2.partial_cmp(&b.2).unwrap()).unwrap().2,
+                points.iter().max_by(|a,b| a.2.partial_cmp(&b.2).unwrap()).unwrap().2,
+            ),
+        );
+        PointCloud(vec![
+            point![bounds.0.0, bounds.1.0, bounds.2.0],
+            point![bounds.0.1, bounds.1.0, bounds.2.0],
+            point![bounds.0.0, bounds.1.1, bounds.2.0],
+            point![bounds.0.1, bounds.1.1, bounds.2.0],
+            point![bounds.0.0, bounds.1.0, bounds.2.1],
+            point![bounds.0.1, bounds.1.0, bounds.2.1],
+            point![bounds.0.0, bounds.1.1, bounds.2.1],
+            point![bounds.0.1, bounds.1.1, bounds.2.1],
+        ])
     }
 }
 
@@ -144,18 +176,28 @@ impl<T: Num> Mesh<T> {
     pub fn project(&mut self, cam: Camera<T>) -> &mut Self {
         self.transform(cam.get_narcissus());
         self.recalculate_normals();
-        self.points.map(|a| cam.get_projection().project_point(a));
+        self.points.map(|a| cam.get_projection()
+                                                    .project_point(a));
+        self.points.map(|a| Scale::new(a.z, a.z, T::one())
+                                                    .inverse()
+                                                    .transform_point(a));
         self
     }
 
     pub fn center(&mut self) {
         self.points.center();
     }
-}
-impl<T: Num> Into<Matrix3xX<T>> for Mesh<T> {
-    fn into(self) -> Matrix3xX<T> {
-        let vertices: Vec<_> = self.vertices().iter().map(|a| a.coords.clone()).collect();
-        Matrix3xX::from_columns(&vertices)
+
+    pub fn bounding_box(&self) -> PointCloud<T> { self.points.bounding_box() }
+
+    pub fn optimal_clip(&self, camera_pos: Point3<T>) -> (T, T) {
+        let distances = self.bounding_box().points();
+        let distances = &distances.iter().map(|a| (a - camera_pos).magnitude()).collect::<Vec<_>>();
+        
+        (
+            distances.iter().fold(T::infinity(), |a, &b| Float::min(a, b)),
+            distances.iter().fold(T::neg_infinity(), |a, &b| Float::max(a, b)),
+        )
     }
 }
 impl<T: Num + Display> Display for Mesh<T> {
