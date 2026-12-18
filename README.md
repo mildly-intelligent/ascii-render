@@ -20,5 +20,6 @@ Graphics programming has always been super fun for me and I wanted to something 
 
 ## How to use
 
-- Download the `main` file from the release [here].
+- Download the `main` file from the release [here](https://github.com/mildly-intelligent/ascii-render/releases/tag/v0.1).
 - In the terminal, in the folder where you downloaded `main` to, type `./main <PATH-TO-OBJ-FILE>`
+- You can get some good testing `.obj` files from [here](https://github.com/alecjacobson/common-3d-test-models).
