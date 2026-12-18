@@ -37,12 +37,16 @@ pub async fn main() {
     //     .add_face(&[0,3,4,7])
     //     .add_face(&[1,2,5,6])
     //     .to_owned();
-    let mut obj = read(Path::new("suzanne.obj")).unwrap();
+    let path = &std::env::args().collect::<Vec<_>>()[1];
+    let mut obj = read(Path::new(path)).unwrap();
     obj.center();
+    let bb = obj.bounding_box();
+    let size = (bb.vertex(7) - bb.vertex(0)).magnitude();
+    obj.transform(Scale::from_scalar(10./size));
     
     #[allow(unused_mut)]
     let mut cam = Camera {
-        pos: point![0., 0., -40.],
+        pos: point![0., 0., -50.],
         aspect: w/h,
         ..Default::default()
     };
@@ -53,7 +57,7 @@ pub async fn main() {
     loop {
         let (w,h) = (mq::screen_width(), mq::screen_height());
         cam.aspect = w/h;
-        cam.angle.pitch = (mq::get_time().cos()/10.) as f32;
+        cam.angle.pitch = (mq::get_time().cos()/15.) as f32;
         // cam.fov += mq::get_frame_time()*0.05;
 
         obj.transform(Rotation::from_yaw(mq::get_frame_time()));
